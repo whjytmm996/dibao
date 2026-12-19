@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>底稿 · 说明书</title>
+<style>
+  @page { size: A4; margin: 0; }
+
+  * { box-sizing: border-box; }
+
+  :root {
+    --ink: #1b1b19;
+    --muted: #6f6f67;
+    --faint: #9a9a92;
+    --line: #e3e2db;
+    --accent: #2f6b4f;
+    --soft: #edf3ef;
+  }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: #e8e8e2;
+    padding: 24px 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 10.5pt;
+    line-height: 1.85;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 20mm 18mm 16mm;
+    background: #fff;
+    margin: 0 auto 22px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 6px 28px rgba(0, 0, 0, .13);
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page:last-child { page-break-after: auto; }
+
+  .pnum {
+    position: absolute;
+    right: 18mm;
+    bottom: 9mm;
+    font-size: 8.5pt;
+    color: var(--faint);
+    letter-spacing: .12em;
+  }
+
+  /* ---------- 封面 ---------- */
+  .kicker {
+    font-size: 8.5pt;
+    letter-spacing: .34em;
+    color: var(--faint);
+    text-transform: uppercase;
+  }
+
+  .cover-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .cover {
+    display: grid;
+    grid-template-columns: 1fr 66mm;
+    gap: 12mm;
+    align-items: center;
+    width: 100%;
+  }
+
+  h1 {
+    font-size: 44pt;
+    line-height: 1.05;
+    margin: 0 0 6mm;
+    letter-spacing: .16em;
+    font-weight: 700;
+  }
+
+  .lede {
+    font-size: 13.5pt;
+    line-height: 1.75;
+    color: var(--accent);
+    margin: 0 0 9mm;
+    font-weight: 600;
+  }
+
+  .cover p.body {
+    font-size: 10.5pt;
+    color: #3a3a34;
+    margin: 0 0 5.5mm;
+    line-height: 2;
+  }
+
+  .shot {
+    width: 100%;
+    display: block;
+    border-radius: 7mm;
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 30px rgba(20, 40, 30, .10);
+  }
+
+  .caption {
+    font-size: 8pt;
+    color: var(--faint);
+    text-align: center;
+    margin-top: 3.5mm;
+    letter-spacing: .05em;
+  }
+
+  .words {
+    display: flex;
+    gap: 8mm;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-top: 6mm;
+    margin-top: 10mm;
+  }
+
+  .words span {
+    font-size: 9pt;
+    letter-spacing: .32em;
+    color: var(--muted);
+  }
+
+  .words .dot {
+    width: 3mm;
+    height: 3mm;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: .5;
+  }
+
+  /* ---------- 内页 ---------- */
+  .sec-num {
+    font-size: 8.5pt;
+    letter-spacing: .3em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 2mm;
+  }
+
+  h2 {
+    font-size: 21pt;
+    margin: 0 0 9mm;
+    letter-spacing: .04em;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  h2 .thin { color: var(--faint); font-weight: 400; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 64mm;
+    gap: 11mm;
+    align-items: start;
+  }
+
+  .feat { margin-bottom: 7.5mm; }
+
+  .feat h3 {
+    font-size: 12pt;
+    margin: 0 0 1.5mm;
+    font-weight: 700;
+    display: flex;
+    align-items: baseline;
+    gap: 2.5mm;
+  }
+
+  .feat h3 b {
+    font-size: 8.5pt;
+    color: var(--accent);
+    letter-spacing: .1em;
+    font-weight: 700;
+  }
+
+  .feat p {
+    margin: 0;
+    font-size: 9.9pt;
+    line-height: 1.85;
+    color: #3a3a34;
+    padding-left: 7mm;
+  }
+
+  .feat p em {
+    font-style: normal;
+    background: var(--soft);
+    padding: 0 1mm;
+    border-radius: 1mm;
+  }
+
+  .lead-line {
+    margin: -4mm 0 9mm;
+    font-size: 9.8pt;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+
+  /* 示例卡 */
+  .excard {
+    border: 1px solid var(--line);
+    border-radius: 5mm;
+    padding: 5mm;
+    background: #fdfcfa;
+  }
+
+  .excard .label {
+    font-size: 7.5pt;
+    letter-spacing: .28em;
+    color: var(--faint);
+    margin-bottom: 3mm;
+  }
+
+  .excard .scene {
+    font-size: 10.5pt;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-bottom: 4mm;
+  }
+
+  .excard dl { margin: 0 0 4mm; }
+
+  .excard dt {
+    font-size: 7.5pt;
+    letter-spacing: .18em;
+    color: var(--faint);
+    margin-bottom: .6mm;
+  }
+
+  .excard dd {
+    margin: 0 0 3.5mm;
+    font-size: 8.8pt;
+    line-height: 1.65;
+    color: #4a4a42;
+  }
+
+  .excard .next {
+    background: var(--soft);
+    border-left: 1.2mm solid var(--accent);
+    border-radius: 2mm;
+    padding: 3.5mm 4mm;
+    font-size: 9.4pt;
+    line-height: 1.65;
+  }
+
+  .excard .next b {
+    display: block;
+    font-size: 7.5pt;
+    letter-spacing: .18em;
+    color: var(--accent);
+    margin-bottom: 1mm;
+  }
+
+  .excard__stat {
+    margin-top: 3mm;
+    font-size: 7.5pt;
+    letter-spacing: .06em;
+    color: var(--faint);
+  }
+
+  /* 双栏小块 */
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9mm;
+    margin-bottom: 11mm;
+  }
+
+  .box {
+    border: 1px solid var(--line);
+    border-radius: 4mm;
+    padding: 6.5mm 6mm 6mm;
+  }
+
+  .box h4 {
+    margin: 0 0 2.5mm;
+    font-size: 11pt;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: .05em;
+  }
+
+  .box p {
+    margin: 0;
+    font-size: 9.6pt;
+    line-height: 1.85;
+    color: #3a3a34;
+  }
+
+  .list { margin: 0; padding: 0; list-style: none; }
+
+  .list li {
+    padding-left: 7mm;
+    position: relative;
+    margin-bottom: 4.5mm;
+    font-size: 9.9pt;
+    line-height: 1.85;
+    color: #3a3a34;
+  }
+
+  .list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 2.7mm;
+    width: 1.8mm;
+    height: 1.8mm;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: .55;
+  }
+
+  .list li b { color: var(--ink); }
+
+  /* 一天的流水线 */
+  .day { margin: 0 0 9mm; }
+
+  .day-t {
+    font-size: 8.5pt;
+    letter-spacing: .28em;
+    color: var(--faint);
+    margin-bottom: 3mm;
+  }
+
+  .day-row {
+    display: flex;
+    gap: 5mm;
+    padding: 2.5mm 0 2.5mm 6mm;
+    margin-left: 2mm;
+    border-left: 1px solid var(--line);
+    position: relative;
+  }
+
+  .day-row::before {
+    content: "";
+    position: absolute;
+    left: -1.4mm;
+    top: 5.4mm;
+    width: 2.8mm;
+    height: 2.8mm;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: .45;
+  }
+
+  .day-h {
+    flex: none;
+    width: 13mm;
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: .02em;
+    padding-top: .6mm;
+  }
+
+  .day-row span:last-child {
+    font-size: 9.6pt;
+    line-height: 1.75;
+    color: #3a3a34;
+  }
+
+  .closing {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 7mm;
+  }
+
+  .closing p {
+    font-size: 12.5pt;
+    line-height: 2;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: .02em;
+  }
+
+  .closing p span { color: var(--faint); }
+
+  /* 人的示例 */
+  .person-ex {
+    margin-top: 9mm;
+    border: 1px solid var(--line);
+    border-radius: 5mm;
+    padding: 5mm;
+  }
+
+  .person-ex .label {
+    font-size: 7.5pt;
+    letter-spacing: .28em;
+    color: var(--faint);
+    margin-bottom: 3.5mm;
+  }
+
+  .person-ex .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5mm;
+  }
+
+  .person-ex .grid b {
+    display: block;
+    font-size: 7.5pt;
+    letter-spacing: .14em;
+    color: var(--accent);
+    margin-bottom: 1mm;
+    font-weight: 700;
+  }
+
+  .person-ex .grid span {
+    font-size: 8.8pt;
+    line-height: 1.6;
+    color: #4a4a42;
+  }
+
+  /* 链路 */
+  .loop {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 7mm;
+  }
+
+  .loop .lt {
+    font-size: 8.5pt;
+    letter-spacing: .28em;
+    color: var(--faint);
+    margin-bottom: 4.5mm;
+  }
+
+  .loop__row { display: flex; align-items: center; gap: 2.5mm; }
+
+  .step {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 3mm;
+    padding: 3.2mm 1.5mm;
+    text-align: center;
+    font-size: 9.6pt;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .step small {
+    display: block;
+    font-size: 7.2pt;
+    font-weight: 400;
+    color: var(--faint);
+    letter-spacing: .06em;
+    margin-top: 1mm;
+  }
+
+  .step--on {
+    background: var(--soft);
+    border-color: transparent;
+    color: var(--accent);
+  }
+
+  .step--on small { color: var(--accent); opacity: .75; }
+
+  .arrow { color: var(--faint); font-size: 9pt; flex: none; }
+
+  .loop p {
+    margin: 4.5mm 0 0;
+    font-size: 9.2pt;
+    color: #55554d;
+    line-height: 1.85;
+  }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 第 1 页 ================= -->
+<section class="page">
+  <div class="kicker">私人说明书 · 2026</div>
+
+  <div class="cover-wrap">
+    <div class="cover">
+      <div>
+        <h1>底稿</h1>
+        <p class="lede">记录，是为了下次不在同一个地方再摔一次。</p>
+
+        <p class="body">我记性不好，而且老在同样的地方栽跟头——答应急太快，该联系的人忘了联系，想清楚的事过两天就忘。</p>
+        <p class="body">所以我给自己做了这个。它其实只干一件事：<b>把发生过的事，变成下次能用的做法。</b></p>
+        <p class="body">不是日记，不是待办清单，也不是什么效率工具。它更像我给自己留的一份底稿。</p>
+        <p class="body">而且它不只记。下次我写到同一类事，它会把上次我自己写的那句话摆出来，问我：这次照做没有。</p>
+        <p class="body">它小到有点不起眼。但我发现，凡是需要「先准备一下」的东西，我最后都不会打开。</p>
+      </div>
+      <div>
+        <img class="shot" src="img/today.png" alt="今天的界面">
+        <div class="caption">每天打开就是这一页</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="words">
+    <span>记录</span><i class="dot"></i><span>复盘</span><i class="dot"></i><span>沉淀</span>
+  </div>
+
+  <div class="pnum">01</div>
+</section>
+
+<!-- ================= 第 2 页 ================= -->
+<section class="page">
+  <div class="sec-num">01</div>
+  <h2>它只有四个页面</h2>
+  <p class="lead-line">四个页面，对应四种东西。混在一起，就会变成一个什么都记、最后什么都不看的本子。</p>
+
+  <div class="two-col">
+    <div>
+      <div class="feat">
+        <h3><b>01</b>快记</h3>
+        <p>一句话，回车就发出去。不用完整、不用文采、不用选分类。下面还有一行：<em>下次怎么做</em>——写了，这条当场变成一张卡。</p>
+      </div>
+
+      <div class="feat">
+        <h3><b>02</b>人</h3>
+        <p>每个相关的人一份档案：怎么认识的、在意什么、下次可以聊什么。我说「答应张三周五给方案」，它会自己记一笔挂在张三名下。</p>
+      </div>
+
+      <div class="feat">
+        <h3><b>03</b>经验卡</h3>
+        <p>场景、当时怎么做、结果、<em>下次怎么做</em>。最后那句必须能直接照做。用上几次之后，它会自己记一笔：<em>遇到 4 次，用上 1 次</em>。</p>
+      </div>
+
+      <div class="feat">
+        <h3><b>04</b>复盘</h3>
+        <p>每周点一下<em>生成周报</em>：它替我数重复、挑没兑现的承诺、把值得记的事并在一起，等我补最后一句。</p>
+      </div>
+    </div>
+
+    <div class="excard">
+      <div class="label">一张卡 · 示例</div>
+      <div class="scene">同事临下班让我接个活</div>
+      <dl>
+        <dt>当时</dt>
+        <dd>直接答应了，加班到十一点，自己的事一件没做完。</dd>
+        <dt>结果</dt>
+        <dd>对方不觉得这是帮忙，第二周又来了一次。</dd>
+      </dl>
+      <div class="next">
+        <b>下次</b>
+        先问「什么时候要」，再说我手上还有什么，让对方选。
+      </div>
+      <div class="excard__stat">遇到 4 次 · 用上 1 次</div>
+    </div>
+  </div>
+
+  <div class="person-ex">
+    <div class="label">一个人的档案 · 示例</div>
+    <div class="grid">
+      <div><b>怎么认识</b><span>大学室友，做产品</span></div>
+      <div><b>在意什么</b><span>不喜欢被临时约</span></div>
+      <div><b>下次聊</b><span>问问他换工作的事</span></div>
+      <div><b>还欠着</b><span>把他的简历转给 HR</span></div>
+    </div>
+  </div>
+
+  <div class="loop">
+    <div class="lt">它怎么转起来</div>
+    <div class="loop__row">
+      <div class="step">随手记<small>每天，30 秒</small></div>
+      <span class="arrow">→</span>
+      <div class="step">补一句「下次」<small>顺手，不另开页面</small></div>
+      <span class="arrow">→</span>
+      <div class="step">自动成卡<small>不用再回头提炼</small></div>
+      <span class="arrow">→</span>
+      <div class="step step--on">下次拦住我<small>这一步才算数</small></div>
+    </div>
+    <p>前三步是把它收起来。最后一步才是它真正有用的地方——下次真遇到，我能不能想起来用它。</p>
+  </div>
+
+  <div class="pnum">02</div>
+</section>
+
+<!-- ================= 第 3 页 ================= -->
+<section class="page">
+  <div class="sec-num">02</div>
+  <h2>怎么用 <span class="thin">· 以及我故意没做的</span></h2>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>每天 · 30 秒</h4>
+      <p>打开，写一句，回车。<br>撞上旧经验它会自己浮出来。<br>顺手补一句「下次」，今天就没白过。</p>
+    </div>
+    <div class="box">
+      <h4>每周 · 2 分钟</h4>
+      <p>点一下「生成周报」。<br>不用写总结，看一眼它挑出来的重复。<br>要补的，它已经替我摆好了。</p>
+    </div>
+  </div>
+
+  <div class="day">
+    <div class="day-t">一天大概是这样</div>
+    <div class="day-row"><span class="day-h">7:40</span><span>地铁上写一句，二十秒。</span></div>
+    <div class="day-row"><span class="day-h">21:30</span><span>临下班又被塞了个活。写完补一句「下次先问什么时候要」——这条当场就成了卡。</span></div>
+    <div class="day-row"><span class="day-h">周日</span><span>点一下周报，看见「答应」这周出现了四次。</span></div>
+  </div>
+
+  <div class="sec-num">03</div>
+  <h2 style="font-size:15pt;margin-bottom:5mm">三件我故意没做的事</h2>
+
+  <ul class="list">
+    <li><b>记的时候不许反思。</b>记录和反思是两个动作，混在一起，两个都做不成。所以记的时候只有一个输入框。</li>
+    <li><b>不做标签体系、不做图表、不做统计。</b>越像工作软件，我越不想打开它。</li>
+    <li><b>不追求记全。</b>漏掉一些没关系。一周能留下一条真东西，这一个星期就没白过。</li>
+  </ul>
+
+  <div class="sec-num" style="margin-top:4mm">04</div>
+  <h2 style="font-size:15pt;margin-bottom:4mm">东西存在哪</h2>
+  <p style="margin:0;font-size:9.9pt;line-height:1.9;color:#3a3a34">
+    手机上留一份，我自己的云端存一份，每天再自动存一份快照。断网也能记，联网就自己补上去。所以它不会因为换手机、清缓存就没了。
+  </p>
+
+  <div class="pnum">03</div>
+</section>
+
+<!-- ================= 第 4 页 ================= -->
+<section class="page">
+  <div class="sec-num">04</div>
+  <h2>每周，它替我看一遍</h2>
+
+  <div style="display:grid;grid-template-columns:1fr 64mm;gap:11mm;align-items:start">
+    <div>
+      <p style="margin:0 0 7mm;font-size:9.9pt;line-height:1.95;color:#3a3a34">
+        我不写周总结。写出来的那些都是假的，是给「努力过了」找的证据。它只做五件我能核对的事：
+      </p>
+      <ul class="list">
+        <li><b>数重复。</b>这周哪个标签出现得最多，哪些词反复冒出来。</li>
+        <li><b>挑没兑现的。</b>答应过谁、说好什么时候，一条条列在下面。</li>
+        <li><b>看没做到的。</b>同一条经验，我哪几次没照做，当时到底是怎么写的。</li>
+        <li><b>补漏掉的。</b>当时没来得及写「下次」的那几条，现在补一句。</li>
+        <li><b>起个头。</b>同一类事出现两次以上，把它们并在一起，等我在下面补一句。</li>
+      </ul>
+      <p style="margin:6mm 0 0;font-size:9.4pt;line-height:1.85;color:#55554d">
+        它不替我下结论。它只是把我这一周做过的事原样摆回来，让我自己看一眼。
+      </p>
+    </div>
+    <div>
+      <img class="shot" src="img/report.png" alt="周报">
+      <div class="caption">每周点一次，两秒钟</div>
+    </div>
+  </div>
+
+  <div class="closing">
+    <p>它不会让我变成一个更好的人。<br>它只是让我<span>别在同一个坑里，摔第三次。</span></p>
+  </div>
+
+  <div class="pnum">04</div>
+</section>
+
+</body>
+</html>

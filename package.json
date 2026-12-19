@@ -1,0 +1,12 @@
+{
+  "name": "dibao",
+  "private": true,
+  "description": "底稿 —— 记录、复盘、沉淀。jsdom 只用于本地冒烟测试，不进 App。",
+  "scripts": {
+    "test": "node --test test/core.test.js",
+    "smoke": "node test/ui.smoke.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

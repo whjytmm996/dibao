@@ -1,0 +1,11 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# 签名密钥与本地产物，不进仓库
+android/
+*.keystore
+apk/
+*.apk
+dibao-deploy.zip

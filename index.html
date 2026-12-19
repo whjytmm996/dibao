@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161616" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="底稿">
+<meta name="format-detection" content="telephone=no">
+<title>底稿</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <button class="icon-btn hide" id="backBtn" type="button" aria-label="返回">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.5 5.5L7.5 12l7 6.5"></path>
+    </svg>
+  </button>
+  <div class="title-wrap" id="titleWrap">
+    <div class="title" id="topTitle">底稿</div>
+    <div class="title-sub" id="topSub"></div>
+  </div>
+  <button class="icon-btn" id="searchBtn" type="button" aria-label="搜索">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="11" cy="11" r="6.8"></circle>
+      <path d="M19.6 19.6l-3.4-3.4"></path>
+    </svg>
+  </button>
+  <button class="icon-btn" id="menuBtn" type="button" aria-label="更多">
+    <svg viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="5.2" cy="12" r="1.35"></circle>
+      <circle cx="12" cy="12" r="1.35"></circle>
+      <circle cx="18.8" cy="12" r="1.35"></circle>
+    </svg>
+  </button>
+</header>
+
+<main class="view" id="view"></main>
+
+<div class="composer" id="composerShell">
+  <button class="dot" id="deckDot" type="button" hidden aria-label="往回看">0</button>
+  <button class="jump" id="jumpBtn" type="button" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13M6.5 12.5L12 18l5.5-5.5"></path></svg>
+    最新
+  </button>
+  <div class="composer__inner">
+    <div id="parseBar" class="parse" hidden></div>
+    <div id="hitBar"></div>
+    <div class="composer__next" id="nextRow" hidden>
+      <span>下次</span>
+      <input id="nextText" placeholder="再遇到，我会…" autocomplete="off">
+      <button class="composer__nextx" type="button" data-act="toggle-next-off" aria-label="收起">×</button>
+    </div>
+    <div class="composer__modes">
+      <button type="button" data-act="composer-type" data-type="flow" aria-pressed="true">句子</button>
+      <button type="button" data-act="composer-type" data-type="idea" aria-pressed="false">想法</button>
+      <button type="button" data-act="composer-type" data-type="todo" aria-pressed="false">待办</button>
+      <span class="grow"></span>
+      <button class="composer__addnext" id="nextToggle" type="button" data-act="toggle-next">＋ 下次怎么做</button>
+    </div>
+    <div class="composer__row">
+      <textarea id="composerText" rows="1" placeholder="记一句…" autocomplete="off"></textarea>
+      <button class="send" id="sendBtn" type="button" data-act="send" aria-label="发送" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11.5L12 5.5l6 6"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="sheetRoot"></div>
+
+<div class="auth hide" id="authGate">
+  <div class="auth__inner">
+    <div class="auth__brand">底稿</div>
+    <p class="auth__lede" id="authLede">登录后，记录会存到云端。换手机、清缓存都不会丢。</p>
+    <label class="auth__field"><span>邮箱</span>
+      <input id="authEmail" class="input" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com">
+    </label>
+    <label class="auth__field"><span>密码</span>
+      <input id="authPass" class="input" type="password" autocomplete="current-password" placeholder="至少 6 位">
+    </label>
+    <div class="auth__err" id="authErr"></div>
+    <button class="btn btn--primary wide" id="authGo" type="button">登录</button>
+    <button class="btn btn--ghost wide" id="authMode" type="button">还没有账号？注册一个</button>
+    <button class="btn btn--ghost wide" id="authOffline" type="button" style="font-size:12px;margin-top:6px;display:none">先不登录，用这台设备上的数据</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hide">
+
+<noscript>
+  <p style="padding:20px">这个页面需要开启 JavaScript 才能使用。</p>
+</noscript>
+
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

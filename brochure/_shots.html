@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff}
+  iframe{width:390px;height:1760px;border:0;display:block}
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var hash = q.get('h') || '/today';
+  var gen = q.get('gen') === '1';
+  var hit = q.get('hit') === '1';
+
+  var now = Date.now(), H = 3600000, D = 86400000;
+  var d = new Date(); d.setHours(0, 0, 0, 0);
+  var t0 = d.getTime();
+
+  localStorage.removeItem('dibao.session');
+  localStorage.setItem('dibao.v1', JSON.stringify({
+    v: 1,
+    events: [
+      { id: 'e1', ts: t0 + 9 * H + 20 * 60000, type: 'flow', text: '早上去公司路上听了半期播客，讲的是怎么拒绝人。', tags: [], people: [] },
+      { id: 'e2', ts: t0 + 11 * H + 5 * 60000, type: 'flow', text: '和 @张三 聊了项目，他答应周五给方案 #工作', tags: ['工作'], people: ['p1'], cardId: 'c2' },
+      { id: 'e3', ts: t0 + 14 * H + 40 * 60000, type: 'idea', text: '也许该把每周复盘放在周日晚上，而不是周一早上。', tags: [], people: [] },
+      { id: 'e4', ts: t0 + 16 * H + 30 * 60000, type: 'flow', text: '临下班被塞了一个活，又直接答应了。加班到九点。', tags: ['工作'], people: [] },
+      { id: 'e5', ts: t0 + 21 * H + 10 * 60000, type: 'flow', text: '看了两页书就困了。', tags: [], people: [] }
+    ],
+    todos: [
+      { id: 't1', created: t0 + 11 * H, text: '把方案发给他', done: false, personId: 'p1', dir: 'me', due: '周五' },
+      { id: 't2', created: t0 + 12 * H, text: '把他的简历转给 HR', done: false, personId: 'p1', dir: 'me', due: '明天' }
+    ],
+    people: [
+      { id: 'p1', name: '张三', facts: '大学室友，现在在做产品。女儿刚上小学，最近在纠结要不要换工作。', hook: '问问他新工作的事', created: now - 90 * D, lastTouch: now - 12 * D }
+    ],
+    cards: [
+      {
+        id: 'c1', scene: '同事临下班让我接个活',
+        did: '直接答应了，加班到 11 点，自己的事一件没做完。',
+        result: '对方没觉得这是帮忙，第二周又这么干了一次。',
+        next: '先问「什么时候要」，再说我手上还有什么，让对方选一个。',
+        tags: ['工作', '沟通'], created: now - 20 * D, uses: 4, follows: 1, lastUsed: now - 2 * D,
+        fails: [
+          { ts: now - 2 * D, text: '临下班被塞了一个活，又直接答应了' },
+          { ts: now - 9 * D, text: '开会时被临时加了个需求，当场就说好' }
+        ]
+      },
+      {
+        id: 'c2', scene: '朋友很久没联系，想开口又觉得尴尬',
+        did: '想了半天没发消息，最后什么都没做。',
+        result: '关系就这么慢慢淡了，其实双方都没意见。',
+        next: '不要寒暄，直接发一件和他有关的具体事。',
+        tags: ['关系'], created: now - 6 * D, uses: 1, follows: 1, lastUsed: now - 3 * D
+      }
+    ],
+    reviews: [], reports: [],
+    meta: { created: now - 90 * D, lastBackup: now, bakDay: '' }
+  }));
+
+  var f = document.getElementById('f');
+  f.src = '/index.html#' + hash;
+
+  f.addEventListener('load', function () {
+    setTimeout(function () {
+      var d2 = f.contentDocument, w = f.contentWindow;
+      var off = d2.getElementById('authOffline');
+      if (off) off.click();
+
+      setTimeout(function () {
+        if (hit) {
+          var ta = d2.getElementById('composerText');
+          ta.value = '同事又临时让我接个活';
+          ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+          setTimeout(function () {
+            var b = d2.querySelector('[data-act="hit-open"]');
+            if (b) b.click();
+            ta.blur();
+          }, 450);
+          return;
+        }
+        if (gen) {
+          var g = d2.querySelector('[data-act="gen-report"]');
+          if (g) g.click();
+        }
+      }, 300);
+    }, 350);
+  }, { once: true });
+})();
+</script>
+</body>
+</html>
+
