@@ -1,4 +1,4 @@
-const CACHE = 'dibao-v27';
+const CACHE = 'dibao-v28';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,8 @@ const ASSETS = [
   './fonts/inter-600.woff2',
   './fonts/noto-sc-400.woff2',
   './fonts/noto-sc-500.woff2',
-  './fonts/noto-sc-600.woff2'
+  './fonts/noto-sc-600.woff2',
+  './fonts/zhimangxing-sub.woff2'
 ];
 
 self.addEventListener('install', (e) => {

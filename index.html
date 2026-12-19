@@ -96,6 +96,30 @@
   </div>
 </div>
 
+<div id="routeView" class="rt rt--app hide" aria-hidden="true">
+  <div class="rt-top">
+    <div class="rt-title"><span class="rt-title__zm">线路</span><span class="rt-title__sub">底稿 · 一条从 11.30 走到 12.19 的线</span></div>
+    <div class="rt-range"></div>
+    <div class="rt-actions">
+      <button type="button" class="rt-btn rt-btn--back" id="rtBack">返回</button>
+    </div>
+  </div>
+  <div class="rt-stage" tabindex="0" aria-label="底稿线路：按住线左右拖动，点节点看详情">
+    <div class="rt-track">
+      <svg class="rt-svg" aria-hidden="true"></svg>
+      <div class="rt-layer"></div>
+    </div>
+    <div class="rt-hint">按住线拖动 · 往左是往后走 →</div>
+  </div>
+  <div class="rt-foot">
+    <div class="rt-map"><i class="rt-map__win"></i></div>
+    <div class="rt-legend">
+      <span><i></i>版本</span><span><i class="h"></i>开发事件</span><span><i class="r"></i>实测 bug</span><span>我的记录 = 按天墨点</span>
+    </div>
+  </div>
+  <div class="rt-sheetWrap" aria-hidden="true"><div class="rt-sheet" role="dialog"></div></div>
+</div>
+
 <div id="sheetRoot"></div>
 
 <div class="auth hide" id="authGate">

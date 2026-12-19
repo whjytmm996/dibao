@@ -82,7 +82,7 @@ python -m http.server 8123
 
 ### 方案二：安卓 APK
 
-`底稿-4.8.apk`：网页打包装进 WebView，离线可用，带本地通知和长按图标「记一句」。装法与搬数据见 [安卓安装说明.md](安卓安装说明.md)。覆盖安装不丢数据，签名密钥与旧版同一个。
+`底稿-4.9.apk`：网页打包装进 WebView，离线可用，带本地通知和长按图标「记一句」。装法与搬数据见 [安卓安装说明.md](安卓安装说明.md)。覆盖安装不丢数据，签名密钥与旧版同一个。
 
 ### 方案三：局域网，现在就能试（零注册）
 
@@ -162,17 +162,17 @@ deck 里周日多一张「这一周」：写了 n 句、攒了几张卡，下面
 ```
 index.html            骨架（今天页 + 常驻输入条 + deck 圆点）
 app.css               样式（token 在 :root，深色在 @media；文件头写了规则）
-app.js                全部逻辑（parse/normalize/db/cloud/提醒/搜索/导出 + 今天页/deck/脊/折痕）
+app.js                全部逻辑（parse/normalize/db/cloud/提醒/搜索/导出 + 今天页/deck/脊/折痕 + 线路 RouteCore）
 cloud.js              云同步（登录、上传、冲突、快照）
 config.js             云端地址与开关
 sw.js / manifest      离线缓存 + 装到桌面
 test/core.test.js     纯函数自测（node --test test/core.test.js，不用装依赖）
 test/ui.smoke.js      界面冒烟 213 断言（需先 npm i jsdom；只在开发机跑，不进包）
 icons/                图标
-fonts/                随包字体（Inter 英数 + 思源黑体 SC 汉字，400/500/600 三档 woff2，3.37 MB，OFL）
+fonts/                随包字体（Inter 英数 + 思源黑体 SC 汉字，400/500/600 三档 woff2，3.37 MB，OFL；+ 行书子集 zhimangxing-sub.woff2 31 KB，只给线路页用）
 screenshots/v29/      当前验证截图（4.8 真浏览器 390 宽 + 开场帧，不用上传）
 apk/                  历史安装包（1.8–4.5，覆盖安装用，不必逐个传手机）
-底稿-4.8.apk           当前安卓包（WebView 壳，离线可用，带本地通知）
+底稿-4.9.apk           当前安卓包（WebView 壳，离线可用，带本地通知）
 android/              签名证书（更新必须用同一个 keystore，否则手机拒绝覆盖）
 brochure/             宣传页（可选，和 App 运行无关）
 supabase.sql          云端建表脚本（粘到 Supabase 跑一次）
