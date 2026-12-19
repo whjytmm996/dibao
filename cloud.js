@@ -22,9 +22,11 @@
 
   /* ---------- 配置 ---------- */
   function config() {
+    var a = global.APP_CONFIG;
+    /* 打包时明确写了本地模式：无视旧版本留在 localStorage 里的云端配置，彻底不连 */
+    if (a && a.local === true) return null;
     var c = jGet(CFG_KEY);
     if (c && c.url && c.key) return c;
-    var a = global.APP_CONFIG;
     if (a && a.cloudUrl && a.cloudKey) {
       return { url: String(a.cloudUrl).replace(/\/+$/, ''), key: a.cloudKey };
     }

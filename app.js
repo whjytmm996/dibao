@@ -4187,6 +4187,98 @@
     };
   }
 
+  /* ---------- 开场：手写「底稿」，写完散场 ----------
+   * 规则：一天只播一次（localStorage dibao.intro 记当天日期）；点一下立刻跳过；
+   * 系统开了「减弱动态效果」不播；?intro=1 强制重播，?intro=0 / ?quick=1 跳过。
+   * 时间线：260ms 起笔 → 2100ms 写完两个字（底 46% / 稿 54%，右下 000→100）
+   *        → 停 420ms 看全字（小标和计数淡出）→ 620ms 整张淡出露出已渲染的主界面。
+   * 跑在真正的 DOM 上；拿不到 SVG 几何接口（jsdom）就直接跳过，不留半截。
+   */
+  function introDayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function playIntro() {
+    var el = $('#intro');
+    if (!el) return;
+    var s = location.search || '';
+    if (/(?:^|[?&])intro=0(?:&|$)/.test(s) || /(?:^|[?&])quick=1(?:&|$)/.test(s)) return;
+    var force = /(?:^|[?&])intro=1(?:&|$)/.test(s);
+    if (!force) {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (localStorage.getItem('dibao.intro') === introDayKey()) return;
+      } catch (e) { }
+    }
+    var b1 = $('#introB1'), b2 = $('#introB2'), pen = $('#introPen'), cnt = $('#introCount');
+    if (!b1 || !b2 || !pen || !cnt) return;
+    if (typeof b1.getTotalLength !== 'function') return;
+    var L1 = 0, L2 = 0;
+    try { L1 = b1.getTotalLength(); L2 = b2.getTotalLength(); } catch (e) { return; }
+    if (!L1 || !L2) return;
+
+    var T0 = 260, DRAW = 2100, HOLD = 420, FADE = 620, SPLIT = 0.46;
+    var raf = 0, start = 0, timer = 0, over = false;
+    b1.style.strokeDasharray = L1; b1.style.strokeDashoffset = L1;
+    b2.style.strokeDasharray = L2; b2.style.strokeDashoffset = L2;
+    try { localStorage.setItem('dibao.intro', introDayKey()); } catch (e) { }
+    el.classList.add('is-on');
+
+    function seek(ms) {
+      var p = Math.max(0, Math.min(1, (ms - T0) / DRAW));
+      var p1 = Math.max(0, Math.min(1, p / SPLIT));
+      var p2 = Math.max(0, Math.min(1, (p - SPLIT) / (1 - SPLIT)));
+      b1.style.strokeDashoffset = L1 * (1 - p1);
+      b2.style.strokeDashoffset = L2 * (1 - p2);
+      cnt.textContent = String(Math.round(p * 100)).replace(/^(\d)$/, '00$1').replace(/^(\d\d)$/, '0$1');
+      if (p > 0 && p < 1) {
+        var pt = p < SPLIT ? b1.getPointAtLength(L1 * p1) : b2.getPointAtLength(L2 * p2);
+        pen.setAttribute('r', '5');
+        pen.setAttribute('cx', pt.x.toFixed(1));
+        pen.setAttribute('cy', pt.y.toFixed(1));
+      } else {
+        pen.setAttribute('r', '0');
+      }
+    }
+
+    function end(fast) {
+      if (over) return;
+      over = true;
+      if (raf) cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      el.removeEventListener('pointerdown', skip);
+      el.removeEventListener('touchstart', skip);
+      el.removeEventListener('click', skip);
+      el.removeEventListener('keydown', skip);
+      if (fast) el.style.transitionDuration = '.18s';
+      el.classList.add('is-out');
+      setTimeout(function () {
+        el.classList.remove('is-on', 'is-out', 'is-lift');
+        el.style.transitionDuration = '';
+        pen.setAttribute('r', '0');
+      }, fast ? 240 : FADE + 40);
+    }
+    function skip() { end(true); }
+
+    el.addEventListener('pointerdown', skip);
+    el.addEventListener('touchstart', skip, { passive: true });
+    el.addEventListener('click', skip);
+    el.addEventListener('keydown', skip);
+
+    function tick(now) {
+      if (over) return;
+      if (!start) start = now;
+      var t = now - start;
+      if (t < T0 + DRAW) { seek(t); raf = requestAnimationFrame(tick); return; }
+      seek(T0 + DRAW);
+      el.classList.add('is-lift');
+      timer = setTimeout(function () { end(false); }, HOLD);
+    }
+    seek(0);
+    raf = requestAnimationFrame(tick);
+  }
+
   function boot() {
     var quick = /(?:^|[?&])quick=1(?:&|$)/.test(location.search);
     bindEvents();
@@ -4209,6 +4301,7 @@
     syncNudge();
     if (quick) setTimeout(function () { focusComposer(true); }, 120);
     cloudBoot();
+    playIntro();
 
     window.addEventListener('online', function () {
       if (hasCloud() && Cloud.signedIn()) doPush();

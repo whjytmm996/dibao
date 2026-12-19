@@ -617,3 +617,17 @@ body.has-composer .toast { bottom: calc(150px + var(--safe-b)); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- 开场：手写「底稿」，写完散场 ----------
+ * 规矩之外的一条：只在启动时播一次（一天一次），写完就退场，不占界面。
+ * 纸色跟 --paper 走（浅色白纸、深色黑纸），墨色跟 --text 走。点一下立刻跳过。
+ */
+.intro { position: fixed; inset: 0; z-index: 100; display: none; place-items: center; background: var(--paper); color: var(--text); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.intro.is-on { display: grid; }
+.intro.is-out { opacity: 0; transition: opacity .62s var(--ease); pointer-events: none; }
+.intro__sig { display: block; width: min(64vw, 560px); max-height: 46vh; height: auto; overflow: visible; }
+.intro__meta { position: absolute; bottom: calc(20px + var(--safe-b)); font: 500 11px/1 var(--font-ui); letter-spacing: .18em; color: var(--faint); transition: opacity .38s ease; }
+.intro__meta--l { left: 22px; }
+.intro__meta--r { right: 22px; font-variant-numeric: tabular-nums; letter-spacing: .1em; }
+.intro.is-lift .intro__meta { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .intro { display: none !important; } }
