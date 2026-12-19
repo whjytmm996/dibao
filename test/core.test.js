@@ -241,3 +241,68 @@ test('时刻：带「的时候 / 左右」；正文留名 vs 剥名', () => {
   assert.ok(e.remindText && e.remindText.indexOf('胡洁媛') >= 0, '提醒正文要带着人名：' + e.remindText);
 });
 
+/* 4.10 回归：真浏览器探针里扒出来的六个坑 */
+test('「下周六 / 下周日」落在下一周，不被「周六 / 周日」截走', () => {
+  /* FRI = 2026-12-04 周五，MON = 2026-11-30 周一 */
+  assert.equal(day(core.parseDue('下周六', FRI)), '2026-12-12', '下周六 = 12-12，不是又一个周五/周六当天');
+  assert.equal(day(core.parseDue('下周日', FRI)), '2026-12-13', '下周日 = 12-13，不是 12-06');
+  assert.equal(day(core.parseDue('下周一', MON)), '2026-12-07');
+  assert.equal(day(core.parseDue('下星期三', FRI)), '2026-12-09');
+  const e = core.parseEntry('下周六提醒我交周报', FRI);
+  assert.equal(e.dueWord, '下周六');
+  assert.equal(e.remindText, '交周报');
+});
+
+test('「提醒我」没钟点也认成待办；正文摘掉日期词', () => {
+  const base = new Date(2026, 11, 19, 16, 51, 0);   // 2026-12-19 周六
+  let e = core.parseEntry('提醒我买牛奶', base);
+  assert.equal(e.remind, true, '没钟点也是待办意图');
+  assert.equal(e.time, '');
+  assert.equal(e.remindText, '买牛奶');
+
+  e = core.parseEntry('提醒我明天交话费', base);
+  assert.equal(e.remind, true);
+  assert.equal(e.dueWord, '明天');
+  assert.equal(e.remindText, '交话费', '「明天」进了 due，正文里不留');
+
+  e = core.parseEntry('明天下午3点提醒我给王姐发报价', base);
+  assert.equal(e.remindText, '给王姐发报价', '不留「明天 给王姐发报价」');
+
+  e = core.parseEntry('提醒我周五前把报告发了', base);
+  assert.equal(e.dueWord, '周五');
+  assert.equal(e.remindText, '把报告发了', '「周五前」的「前」跟着日期一起摘');
+
+  e = core.parseEntry('提醒我18点去楼下拿快递', base);
+  assert.equal(e.remindText, '去楼下拿快递');
+});
+
+test('承诺正文：按时动作才摘「会 / 要」，不把「开会」拆成「开」', () => {
+  const base = new Date(2026, 11, 19, 16, 51, 0);
+  let c = core.detectCommitment('答应@王姐 周五把方案给她', ['_'], base);
+  assert.ok(c);
+  assert.equal(c.due, '周五');
+  assert.equal(c.dir, 'me');
+  assert.equal(c.text, '王姐 把方案给她', '「答应」「周五」都摘掉；人留到真实建档时再摘首名');
+
+  c = core.detectCommitment('答应@王姐 周五开会', ['_'], base);
+  assert.equal(c.text, '王姐 开会', '「开会」的「会」不能被当承诺助词摘掉');
+});
+
+test('经验卡的「该写卡时刻」：教训口吻才提示', () => {
+  let l = core.lessonOf('同事临下班让我接个活，下次先问什么时候要');
+  assert.ok(l);
+  assert.equal(l.scene, '同事临下班让我接个活');
+  assert.equal(l.next, '下次先问什么时候要');
+
+  l = core.lessonOf('以后别在下班前十分钟给同事接活');
+  assert.ok(l);
+  assert.equal(l.scene, '以后别在下班前十分钟给同事接活', '整句都是规矩时先当场景带进去');
+  assert.equal(l.next, '', '「下次怎么做」留给他自己写短句');
+
+  assert.equal(core.lessonOf('今天把阳台的花浇了'), null, '普通流水不提示');
+  assert.equal(core.lessonOf('下次'), null, '太短不算');
+
+  const score = core.cardScore({ scene: '给客户报价', next: '先问预算', tags: [] }, '客户报价');
+  assert.ok(score >= 3, '「客户报价」撞「给客户报价」要过线（现在是 ' + score + ' 分）');
+});
+

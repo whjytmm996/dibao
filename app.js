@@ -15,6 +15,34 @@
     todo: '要做什么…'
   };
 
+  /* ---------- 纸面：换一张写字的纸。只存本机（dibao.paper），不进备份、不同步 ---------- */
+  var PAPER_KEY = 'dibao.paper';
+  var PAPERS = [
+    { id: 'snow', name: '素白' },
+    { id: 'cream', name: '米纸' },
+    { id: 'ruled', name: '横线' },
+    { id: 'grid', name: '格纸' },
+    { id: 'dots', name: '点阵' },
+    { id: 'celadon', name: '青笺' }
+  ];
+  function paperId() {
+    try {
+      var v = localStorage.getItem(PAPER_KEY);
+      for (var i = 0; i < PAPERS.length; i++) if (PAPERS[i].id === v) return v;
+    } catch (e) { }
+    return 'snow';
+  }
+  function paperName(id) {
+    for (var i = 0; i < PAPERS.length; i++) if (PAPERS[i].id === id) return PAPERS[i].name;
+    return '素白';
+  }
+  function applyPaper(id) {
+    var el = document.documentElement;
+    id = id || paperId();
+    if (id === 'snow') el.removeAttribute('data-paper');
+    else el.setAttribute('data-paper', id);
+  }
+
   /* ================= 工具 ================= */
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -215,6 +243,11 @@
     }
     if (/^(月底|月末)$/.test(s)) return endOfDay(new Date(y, m + 1, 0).getTime());
     if (/^(下(个)?月)$/.test(s)) return endOfDay(new Date(y, m + 2, 0).getTime());
+
+    /* 「下周六」「下周日」必须落在下一周（周一开头那一周）：
+       先去下一周的周一，再走到周 X。少了这一条，「下周六」会被 TIME_WORDS 里的「周六」截走，算成今天。 */
+    mm = /^下(?:周|星期|礼拜)([一二三四五六日天])$/.exec(s);
+    if (mm) return at((7 - (base.getDay() + 6) % 7) + (WEEK_MAP[mm[1]] + 6) % 7);
 
     mm = /^(?:周|星期|礼拜)([一二三四五六日天])$/.exec(s);
     if (mm) return at((WEEK_MAP[mm[1]] - base.getDay() + 7) % 7);   // 当天就算当天
@@ -915,7 +948,7 @@
   /* 规则解析：@人 / #标签 / 承诺句
    * 不调大模型，纯规则。宁可不认，也不要认错——认错了要手动删，比没认出来更烦。
    */
-  var TIME_WORDS = /(今天|今晚|今夜|明早|明天|后天|大后天|这周|本周|下周|周末|月底|下个月|周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}[日号]|\d{1,2}号)/;
+  var TIME_WORDS = /(今天|今晚|今夜|明早|明天|后天|大后天|下(?:周|星期|礼拜)[一二三四五六日天]|这周|本周|下周|周末|月底|下个月|周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,2}月\d{1,2}[日号]|\d{1,2}号)/;
   var COMMIT_VERB = /(答应|承诺|说好|约好|保证|回头)/;
   var ACTION_VERB = /(给|发|交|送|回|找|做|带|买|订|写|打|约|问|还|推|整理|确认)/;
   var THEY_OWE = /(答应我|说好给我|回头给我|会给我|他答应|她答应|他承诺|她承诺)/;
@@ -1061,9 +1094,23 @@
     }
     return null;
   }
-  /* 「提醒我等会下班18点去楼下拿个快递」→「去楼下拿个快递」：提醒词、等会、时刻都摘掉 */
-  function cleanReminderText(text, clock) {
-    if (!clock) return null;
+  /* 「提醒我明天交话费」里的「明天」已经变成待办的 due，正文里不该再留一份。
+     只摘「最后一个能算出来的时间词」——和 dueWordFrom 选的是同一个，摘的是同一个。 */
+  function stripLastDue(s, dueWord) {
+    if (!s || !dueWord) return s || '';
+    var re = new RegExp(TIME_WORDS.source, 'g'), m, last = -1, len = 0;
+    while ((m = re.exec(s))) {
+      if (parseDue(m[0])) { last = m.index; len = m[0].length; }
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    if (last < 0) return s;
+    var pre = s.slice(0, last), post = s.slice(last + len);
+    post = post.replace(/^(前|之前|以前)/, '');     // 「周五前把报告发了」→「把报告发了」
+    return pre + ' ' + post;
+  }
+  /* 摘掉提醒词、等会、时刻、相对时长，以及已经归到 due 里的日期词。
+     clock 可以为空：「提醒我买牛奶」没有钟点，提醒词照样要摘。 */
+  function cleanReminderText(text, clock, dueWord) {
     var s = String(text || '')
       .replace(/(提醒我|提醒一下|提醒|别忘了|别忘记|别忘)/g, ' ')
       .replace(/等会儿?|等一下|等会|待会儿?|一会儿|待会/g, ' ')
@@ -1073,8 +1120,9 @@
       .replace(CLOCK_HHMM_RE, ' ')
       .replace(new RegExp(CLOCK_RE.source + '(的时候|那会儿|左右|前后)?'), ' ')
       .replace(new RegExp(CLOCK_CN_RE.source + '(的时候|那会儿|左右|前后)?'), ' ');
-    if (clock.remind) CLOCK_WORDS.forEach(function (w) { s = s.split(w[0]).join(' '); });
-    s = refsToNames(s).replace(/^[\s，,。.、；;：:]+|[\s，,。.、；;：:]+$/g, '');
+    if (clock && clock.remind) CLOCK_WORDS.forEach(function (w) { s = s.split(w[0]).join(' '); });
+    s = stripLastDue(s, dueWord);
+    s = refsToNames(s).replace(/\s+/g, ' ').replace(/^[\s，,。.、；;：:]+|[\s，,。.、；;：:]+$/g, '');
     return s || null;
   }
 
@@ -1099,10 +1147,16 @@
     var action = ACTION_VERB.test(t);
     if (!commit && !(due && action)) return null;
 
+    /* 人名留在正文里读着才顺（「给王姐发报价」），只在它顶在句首时才摘掉
+       （「王姐 把方案给她」→「把方案给她」：人已经挂在 personId 上了）。 */
     var task = refsToNames(t)
-      .replace(/(我答应|我承诺|我保证|答应过?|承诺过?|保证过?|答应他|答应她|答应你|回头|说好|会|要)/g, ' ')
+      .replace(/(我答应|我承诺|我保证|答应过?|承诺过?|保证过?|答应他|答应她|答应你|回头|说好)/g, ' ')
+      .replace(/(会|要)(?=给|去|把|发|交|送|回|找|做|带|买|订|写|打|约|问|还|推|整理|确认)/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+    task = stripLastDue(task, due).replace(/\s+/g, ' ').trim();
+    var pn = people[0] && people[0] !== '_' ? personName(people[0]) : '';
+    if (pn && task.indexOf(pn) === 0) task = task.slice(pn.length).replace(/^[\s，,]+/, '');
     if (task.length < 2) task = refsToNames(t);
 
     return {
@@ -1133,14 +1187,17 @@
     var dw = dueWordFrom(text, base);
     var clock = parseClock(text, base);
     if (clock && !dw) dw = clock.day ? '明天' : '今天';
+    /* 「提醒我」本身就是待办意图：有没有钟点都算数。
+       4.8 之前挂在「钟点认出来」下面，「提醒我买牛奶」会被静默记成普通句子。 */
+    var remind = REMIND_RE.test(text);
     return {
       tags: tags,
       people: people,
       created: created,
       dueWord: dw,
       time: clock ? clock.time : '',
-      remind: !!(clock && clock.remind),
-      remindText: clock ? cleanReminderText(text, clock) : null,
+      remind: remind,
+      remindText: (remind || clock) ? cleanReminderText(text, clock, dw) : null,
       commitment: detectCommitment(text, people, base)
     };
   }
@@ -1214,10 +1271,10 @@
     return s;
   }
 
-  var HIT_MIN = 4;
+  var HIT_MIN = 3;
 
   function findHitCard(text) {
-    if (!text || text.length < 6) return null;
+    if (!text || text.length < 4) return null;
     var best = null, bestScore = 0;
     db.cards.forEach(function (c) {
       if (c.id === hitDone) return;
@@ -1225,6 +1282,27 @@
       if (s > bestScore) { bestScore = s; best = c; }
     });
     return bestScore >= HIT_MIN ? best : null;
+  }
+
+  /* ---------- 「该写卡的时刻」----------
+     用户的话：「我都不懂啥时候要写个或者做一个经验卡」。
+     那就别等他想起来：话里出现教训类措辞（下次 / 以后别 / 教训 / 不该 / 应该先 / 后悔 / 记住…），
+     理解条直接递「写成卡」，发出去后再问一句；没写「下次」的也先把场景摆进去。 */
+  var LESSON_RE = /(下次|下回|以后别再?|以后不要再?|以后别|以后要|以后再|教训|不该|应该先|当时应该|早知道|后悔|别再|不能再|记住|学乖|长记性)/;
+  function lessonOf(text) {
+    var t = String(text || '').trim();
+    if (t.length < 6) return null;
+    var m = LESSON_RE.exec(t);
+    if (!m) return null;
+    var idx = m.index, word = m[1];
+    var isNext = /^(下次|下回)/.test(word);
+    var head = stripRefs(t.slice(0, idx)).replace(/[\s，,。.;；、：:]+$/, '').trim();
+    if (isNext && idx >= 4 && head.length >= 3) {
+      /* 「同事临下班让我接个活，下次先问什么时候要」：前半句是场景，后半句就是「下次」 */
+      return { scene: clamp(head, 48), next: clamp(t.slice(idx).replace(/^[\s，,。.;；、：:]+/, ''), 80) };
+    }
+    /* 整句都在讲一条规矩：「以后别在下班前十分钟给同事接活」 */
+    return { scene: clamp(stripRefs(t), 48), next: isNext ? clamp(t.slice(idx), 80) : '' };
   }
 
   /* 这个人教过你的事：挂在他名下的卡里，挑跟当前这句话最对得上的；
@@ -1297,7 +1375,10 @@
   var DRAFT_KEY = 'dibao.draft';
   function saveDraftNow() {
     try {
-      if (!draft && !nextDraft && !nextOpen && composerType === 'flow') {
+      /* 没字、没「下次」、没展开：一律不留草稿。
+         原来要求 composerType 是 flow 才删，在待办模式发完一条后会留一份空壳，
+         下次打开就把模式带回「待办」，「＋ 下次怎么做」跟着消失。 */
+      if (!draft && !nextDraft && !nextOpen) {
         localStorage.removeItem(DRAFT_KEY);
         return;
       }
@@ -1313,9 +1394,10 @@
       var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
       if (!d || !d.ts || Date.now() - d.ts > 7 * 86400000) return;   // 一周前的残稿不算
       if (typeof d.text === 'string') draft = d.text;
-      if (['flow', 'idea', 'todo'].indexOf(d.type) >= 0) composerType = d.type;
       if (typeof d.next === 'string') nextDraft = d.next;
       nextOpen = !!d.open || !!nextDraft;
+      if (!draft && !nextOpen) return;   // 空壳草稿不把上次的模式带回来
+      if (['flow', 'idea', 'todo'].indexOf(d.type) >= 0) composerType = d.type;
     } catch (e) { }
   }
 
@@ -1617,6 +1699,8 @@
         var pressing = st && st.days >= 0;
         if (st && st.days === 0 && t.time && timedAt(t, Date.now()) > Date.now()) pressing = false;
         tags += '<span class="lg' + (pressing ? ' is-pressing' : '') + '">' + esc(lab) + (st && st.days !== 0 && t.time ? ' ' + esc(t.time) : '') + '</span>';
+        /* 已经逾期：不用点进弹层，就地给一个「推到明天」 */
+        if (st && st.days > 0) tags += '<button type="button" class="lg lg--btn lg--push" data-act="push-todo" data-id="' + t.id + '">推到明天</button>';
       } else if (t.time) tags += '<span class="lg">' + esc(t.time) + '</span>';
     }
     return '<div class="line line--todo' + (t.done ? ' is-done' : '') + (t.dropped ? ' is-off' : '') + '">' +
@@ -2587,7 +2671,15 @@
     var chips = [];
     function push(s) { if (chips.length < 3) chips.push(s); }
     if (text.trim()) {
+      /* 「用得上」和「该写卡」放最前：旧经验不能被时刻 / 日期挤掉，
+         教训提示也不能被挤掉——这两样才是经验卡活着的地方 */
+      if (hitCard && !hitExpanded) {
+        push('<button class="pchip is-press" type="button" data-act="hit-open">你记过：' + esc(clamp(hitCard.next, 12)) + '</button>');
+      }
+      var les = composerType === 'flow' ? lessonOf(text) : null;
+      if (les) push('<button class="pchip is-press" type="button" data-act="to-card">像条经验 · 写成卡 ›</button>');
       var ck = parseClock(text);
+      var remindIntent = REMIND_RE.test(text);
       var cm = /@[^\s@#，。,.!?！？、；;：:]+/.test(text) ? detectCommitment(text, ['_']) : null;
       if (ck) {
         /* 默认模式写了钟点却没写「提醒我」：不吭声只会记成流水，用户以为会响。
@@ -2597,6 +2689,9 @@
         } else {
           push('<span class="pchip is-time">' + ck.time + (ck.remind ? ' · 到点提醒' : '') + '</span>');
         }
+      } else if (remindIntent) {
+        /* 写了「提醒我」但没说几点：照样记成待办，只是不设时刻。得先让用户看见 */
+        push('<span class="pchip is-todo">待办 · 不设时刻</span>');
       }
       var reAt = /@([^\s@#，。,.!?！？、；;：:]+)/g, m, seenNames = {};
       var ctxChip = '';
@@ -2624,10 +2719,7 @@
         push('<button class="pchip is-due" type="button" data-act="pick-date" data-word="' + esc(dw) + '">' + esc(dw) + ' → ' + md(at) + (cmTxt ? ' · ' + cmTxt : '') + '</button>');
       } else if (cmTxt) push('<span class="pchip">' + cmTxt + '</span>');
       if (ctxChip) push(ctxChip);
-      if (hitCard && !hitExpanded) {
-        push('<button class="pchip is-press" type="button" data-act="hit-open">你记过：' + esc(clamp(hitCard.next, 12)) + '</button>');
-      }
-      if (composerType === 'todo' && !cm && !ck) push('<span class="pchip">记成待办</span>');
+      if (composerType === 'todo' && !cm && !ck && !remindIntent) push('<span class="pchip">记成待办</span>');
     }
     var html = chips.join('');
     if (bar.innerHTML !== html) bar.innerHTML = html;
@@ -2707,14 +2799,14 @@
 
     var nextEl = $('#nextText');
     var nextVal = nextEl ? nextEl.value.trim() : '';
-    var entry = null, newCard = null, newTodo = null;
+    var entry = null, newCard = null, newTodo = null, lessonPrompt = null;
     var refs = parseEntry(text, Date.now());
 
     /* 「提醒我…」不管在哪个模式，都直接记成待办并定好时刻 */
     if (composerType === 'todo' || refs.remind) {
       var ct = refs.commitment;
       newTodo = makeTodo({
-        text: ct ? ct.text : (refs.remindText || (refs.time ? '到点提醒' : (refsToNames(text) || text))),
+        text: ct ? (refs.remind ? (refs.remindText || ct.text) : ct.text) : (refs.remindText || (refs.remind || refs.time ? '到点提醒' : (refsToNames(text) || text))),
         personId: ct ? ct.personId : (refs.people[0] || ''),
         dir: ct ? ct.dir : (refs.people.length ? 'me' : ''),
         due: ct ? (ct.due || refs.dueWord) : refs.dueWord,
@@ -2741,6 +2833,10 @@
         };
         db.cards.unshift(newCard);
         entry.cardId = newCard.id;
+      } else {
+        /* 这句在讲教训，却没顺手写「下次怎么做」：发出去后给一次写卡的出口，不硬塞 */
+        var lo = lessonOf(text);
+        if (lo) lessonPrompt = { id: entry.id, scene: lo.scene, next: lo.next };
       }
       /* 认出了承诺，顺手记一笔，挂在人身上 */
       if (refs.commitment) {
@@ -2788,12 +2884,21 @@
     if (newTodo && newTodo.time && newTodo.due) {
       var tid = newTodo.id;
       toast('到点提醒你 · ' + md(parseDue(newTodo.due, newTodo.created)) + ' ' + newTodo.time, '改时间', function () { openTodoSheet(tid); });
+    } else if (newTodo) {
+      /* 没时刻的待办（「提醒我买牛奶」、认出的承诺）也得有一句回执，不然像没记上 */
+      var tid2 = newTodo.id;
+      toast(newTodo.time ? '记成待办了 · ' + newTodo.time + '，没定哪天' : '已记成待办', '改一改', function () { openTodoSheet(tid2); });
     } else if (newCard) {
       var cid = newCard.id;
       toast('收进经验卡 · 下次：' + clamp(newCard.next, 18), '看一眼', function () {
         var c = null;
         db.cards.forEach(function (x) { if (x.id === cid) c = x; });
         if (c) openCardSheet(c);
+      });
+    } else if (lessonPrompt) {
+      var lp = lessonPrompt;
+      toast('这句像条教训 · 写成经验卡？', '写成卡', function () {
+        openCardSheet(null, { scene: lp.scene, next: lp.next, fromEvent: lp.id });
       });
     }
   }
@@ -2841,18 +2946,33 @@
   }
 
   function toggleTodo(id) {
-    var justDone = false;
-    for (var i = 0; i < db.todos.length; i++) {
-      if (db.todos[i].id === id) {
-        db.todos[i].done = !db.todos[i].done;
-        db.todos[i].doneAt = db.todos[i].done ? Date.now() : 0;
-        justDone = !!db.todos[i].done;
-        break;
-      }
-    }
+    var t = findTodo(id);
+    if (!t) return;
+    t.done = !t.done;
+    t.doneAt = t.done ? Date.now() : 0;
+    var justDone = !!t.done;
     popTodoId = justDone ? id : '';
-    if (justDone) buzz(10);
+    if (justDone) {
+      buzz(10);
+      dueCache = Object.create(null);
+      dueCacheN = 0;
+    }
     saveDB(); render();
+    /* 勾错了要能回来：给一句可撤销的回执；顺手递一个「记条经验」的口（做完一件事，最该复盘的时候） */
+    if (justDone) {
+      var txt0 = t.text;
+      toast('做完了', '撤销', function () {
+        var x = findTodo(id);
+        if (!x) return;
+        x.done = false;
+        x.doneAt = 0;
+        dueCache = Object.create(null);
+        dueCacheN = 0;
+        saveDB(); render();
+      }, '记条经验', function () {
+        openCardSheet(null, { scene: clamp(txt0, 48), next: '' });
+      });
+    }
   }
 
   function dueDateValue(t) {
@@ -3162,6 +3282,7 @@
     var pre = preset || {};
     var scene = pre.scene != null ? pre.scene : c.scene;
     var did = pre.did != null ? pre.did : c.did;
+    var nextPre = pre.next != null ? pre.next : (c.next || '');
 
     openSheet(
       '<div class="sheet__title">' + (isNew ? '新建经验卡' : '编辑经验卡') + '</div>' +
@@ -3172,7 +3293,7 @@
       '<div class="field"><label>结果</label>' +
       '<textarea class="textarea" id="cResult" style="min-height:60px">' + esc(c.result || '') + '</textarea></div>' +
       '<div class="field"><label>下次怎么做 · 一句话，可执行</label>' +
-      '<textarea class="textarea" id="cNext" style="min-height:76px;border-color:var(--accent)" placeholder="例：先问截止时间，再说我手上有什么，让对方选">' + esc(c.next || '') + '</textarea></div>' +
+      '<textarea class="textarea" id="cNext" style="min-height:76px;border-color:var(--accent)" placeholder="例：先问截止时间，再说我手上有什么，让对方选">' + esc(nextPre) + '</textarea></div>' +
       '<div class="field"><label>标签（逗号分隔，可空）</label>' +
       '<input class="input" id="cTags" value="' + esc((c.tags || []).join(',')) + '" placeholder="工作, 沟通"></div>' +
       '<div class="sheet__actions">' +
@@ -3329,7 +3450,7 @@
       .forEach(function (t) { out.push({ k: 'commit', id: t.id }); });
     /* 卡：两周没拿出来用过的，最多 2 张，最久没碰的先 */
     db.cards.filter(function (c) {
-      return c.created && (c.lastUsed ? now - c.lastUsed > 14 * DAYMS : now - c.created > 7 * DAYMS);
+      return c.created && (c.lastUsed ? now - c.lastUsed > 14 * DAYMS : now - c.created > 3 * DAYMS);
     }).sort(function (a, b) { return (a.lastUsed || a.created) - (b.lastUsed || b.created); }).slice(0, 2)
       .forEach(function (c) { out.push({ k: 'card', id: c.id }); });
     /* 人：8 天没写到，最多 2 个 */
@@ -3627,6 +3748,120 @@
     });
   }
 
+  /* ---------- 纸面选择：一格一张纸，点一下当场换 ---------- */
+  function openPaper() {
+    var cur = paperId();
+    openSheet(
+      '<div class="sheet__title">纸面</div>' +
+      '<p class="paper-note">换一张写字的纸。跟着系统的深色 / 浅色走，只在这台设备上生效。</p>' +
+      '<div class="papers">' + PAPERS.map(function (p) {
+        return '<button type="button" class="paper' + (p.id === cur ? ' is-on' : '') + '" data-paper-pick="' + p.id + '" aria-pressed="' + (p.id === cur ? 'true' : 'false') + '">' +
+          '<span class="paper__sw" data-sw="' + p.id + '"><i></i><i></i><i></i></span>' +
+          '<span class="paper__nm">' + p.name + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="sheet__actions"><button class="btn btn--primary" type="button" id="ppOk">好了</button></div>',
+      function (sh) {
+        $$('[data-paper-pick]', sh).forEach(function (b) {
+          b.onclick = function () {
+            var id = b.getAttribute('data-paper-pick');
+            try { localStorage.setItem(PAPER_KEY, id); } catch (e) { }
+            applyPaper(id);
+            $$('[data-paper-pick]', sh).forEach(function (x) {
+              var on = x === b;
+              x.classList.toggle('is-on', on);
+              x.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            toast('纸面换成「' + paperName(id) + '」');
+          };
+        });
+        $('#ppOk', sh).onclick = closeSheet;
+      }, 'sheet--paper');
+  }
+
+  /* ---------- 输入条上的三个快捷按钮：时间 / @人 / #标签 ---------- */
+  function addComposerToken(tok) {
+    var ta = $('#composerText');
+    if (!ta) return;
+    var v = ta.value.replace(/\s+$/, '');
+    setComposerText((v ? v + ' ' : '') + tok + (/[：:]$/.test(tok) ? '' : ' '));
+  }
+  function openQuickTime() {
+    var days = [['今天', '今天'], ['明天', '明天'], ['后天', '后天'], ['周末', '周末']];
+    var times = [['', '不设时刻'], ['09:00', '上午 9 点'], ['12:00', '中午 12 点'], ['15:00', '下午 3 点'], ['18:00', '18:00'], ['20:00', '晚上 8 点']];
+    openSheet(
+      '<div class="sheet__title">加个时间</div>' +
+      '<p class="quick-lab">哪天</p><div class="quick-row" data-k="day">' +
+      days.map(function (d) { return '<button type="button" class="quick-chip" data-qd="' + d[1] + '" aria-pressed="false">' + d[0] + '</button>'; }).join('') +
+      '</div><p class="quick-lab">几点</p><div class="quick-row" data-k="time">' +
+      times.map(function (x) { return '<button type="button" class="quick-chip" data-qt="' + x[0] + '" aria-pressed="' + (x[0] ? 'false' : 'true') + '">' + x[1] + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="sheet__actions"><button class="btn" type="button" id="qtCancel">取消</button><button class="btn btn--primary" type="button" id="qtOk">放进输入框</button></div>',
+      function (sh) {
+        var day = '', time = '';
+        function pick(group, val, btn) {
+          $$(group === 'day' ? '[data-qd]' : '[data-qt]', sh).forEach(function (x) {
+            x.setAttribute('aria-pressed', x === btn ? 'true' : 'false');
+          });
+          if (group === 'day') day = val; else time = val;
+        }
+        $$('[data-qd]', sh).forEach(function (b) {
+          b.onclick = function () { var v = b.getAttribute('data-qd'); if (day === v) { day = ''; b.setAttribute('aria-pressed', 'false'); } else pick('day', v, b); };
+        });
+        $$('[data-qt]', sh).forEach(function (b) { b.onclick = function () { pick('time', b.getAttribute('data-qt'), b); }; });
+        $('#qtCancel', sh).onclick = closeSheet;
+        $('#qtOk', sh).onclick = function () {
+          var tok = day + time;
+          if (!tok) { closeSheet(); return; }
+          closeSheet();
+          addComposerToken(tok);
+        };
+      });
+  }
+  function openAtPick() {
+    var arr = db.people.slice().sort(function (a, b) { return (b.lastTouch || 0) - (a.lastTouch || 0); });
+    openSheet(
+      '<div class="sheet__title">提到谁</div>' +
+      (arr.length
+        ? '<div class="quick-row">' + arr.slice(0, 24).map(function (p) {
+          return '<button type="button" class="quick-chip" data-at="' + esc(p.name) + '">@' + esc(p.name) + '</button>';
+        }).join('') + '</div>'
+        : '<p class="quick-lab">还没有记过人。直接在输入框里打 @名字 也行，发出去才建人。</p>') +
+      '<p class="quick-lab">也可以直接打字：「@小周 明天把报价发过去」</p>',
+      function (sh) {
+        $$('[data-at]', sh).forEach(function (b) {
+          b.onclick = function () { closeSheet(); addComposerToken('@' + b.getAttribute('data-at') + ' '); };
+        });
+      });
+  }
+  function openTagPick() {
+    var cnt = {};
+    function tally(list) {
+      (list || []).forEach(function (x) { (x.tags || []).forEach(function (t) { cnt[t] = (cnt[t] || 0) + 1; }); });
+    }
+    tally(db.events); tally(db.todos); tally(db.cards);
+    var tags = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a] || (a < b ? -1 : 1); }).slice(0, 24);
+    openSheet(
+      '<div class="sheet__title">加个标签</div>' +
+      (tags.length
+        ? '<div class="quick-row">' + tags.map(function (t) {
+          return '<button type="button" class="quick-chip" data-tag="' + esc(t) + '">#' + esc(t) + '</button>';
+        }).join('') + '</div>'
+        : '<p class="quick-lab">还没有标签。写个新的一样能加。</p>') +
+      '<div class="quick-new"><input class="input" id="tagNew" maxlength="12" placeholder="新标签，比如 工作 / 客户" autocomplete="off">' +
+      '<button class="btn" type="button" id="tagAdd">加上</button></div>',
+      function (sh) {
+        function add(t) {
+          t = String(t || '').replace(/^#/, '').replace(/[\s#@，。,.!?！？、；;：:]+/g, '');
+          if (!t) return;
+          closeSheet();
+          addComposerToken('#' + t.slice(0, 12) + ' ');
+        }
+        $$('[data-tag]', sh).forEach(function (b) { b.onclick = function () { add(b.getAttribute('data-tag')); }; });
+        $('#tagAdd', sh).onclick = function () { add($('#tagNew', sh).value); };
+        $('#tagNew', sh).addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(this.value); } });
+      });
+  }
+
   function openMenu() {
     var days = backupAgeDays();
     var signed = hasCloud() && Cloud.signedIn();
@@ -3648,6 +3883,7 @@
       '<div class="menu-list">' +
       cloudBtns +
       '<button type="button" id="mNudge">每小时催一句 <small>' + nudgeMenuNote() + '</small></button>' +
+      '<button type="button" id="mPaper">纸面 <small>' + esc(paperName(paperId())) + '</small></button>' +
       '<button type="button" id="mExport">导出备份 <small>' + (days === 999 ? '从未备份' : days === 0 ? '今天备份过' : days + ' 天前') + '</small></button>' +
       '<button type="button" id="mImport">从文件恢复</button>' +
       '<button type="button" id="mHelp">怎么用 <small>一分钟看完</small></button>' +
@@ -3690,6 +3926,7 @@
           }
         };
 
+        $('#mPaper', sh).onclick = function () { closeSheet(); setTimeout(openPaper, 230); };
         $('#mExport', sh).onclick = function () { closeSheet(); exportBackup(); };
         $('#mImport', sh).onclick = function () { closeSheet(); $('#importFile').click(); };
         $('#mClear', sh).onclick = function () {
@@ -3799,6 +4036,12 @@
           updateComposerUI();
           renderParseBar();
         } break;
+        case 'to-card': {
+          /* 「像条经验 · 写成卡 ›」：场景 / 下次直接从这句话里摘好带进去 */
+          var lc = lessonOf(($('#composerText') || {}).value || '');
+          if (lc) openCardSheet(null, { scene: lc.scene, next: lc.next });
+          break;
+        }
         case 'composer-type': composerType = t.getAttribute('data-type'); saveDraftSoon(); updateComposerUI(); renderParseBar(); {
           var ta = $('#composerText'); if (ta) ta.focus();
         } break;
@@ -3907,6 +4150,9 @@
         case 'import': $('#importFile').click(); break;
         case 'pick-person': openPersonPick(t.getAttribute('data-name')); break;
         case 'pick-date': openDatePick(t.getAttribute('data-word')); break;
+        case 'quick-time': openQuickTime(); break;
+        case 'quick-at': openAtPick(); break;
+        case 'quick-tag': openTagPick(); break;
         case 'open-week': openSpine(String(t.getAttribute('data-week') || '').replace(/^w/, '')); break;
 
         /* ---------- 回看：一天一副牌 ---------- */
@@ -4281,6 +4527,7 @@
 
   function boot() {
     var quick = /(?:^|[?&])quick=1(?:&|$)/.test(location.search);
+    applyPaper();
     bindEvents();
     loadDB();
     loadDraft();
@@ -4358,6 +4605,10 @@
       stripRefs: stripRefs,
       refsToNames: refsToNames,
       parseEntry: parseEntry,
+      cleanReminderText: cleanReminderText,
+      stripLastDue: stripLastDue,
+      detectCommitment: detectCommitment,
+      lessonOf: lessonOf,
       topWords: topWords,
       splitTerms: splitTerms,
       hl: hl,

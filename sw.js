@@ -1,4 +1,4 @@
-const CACHE = 'dibao-v27';
+const CACHE = 'dibao-v29';
 const ASSETS = [
   './',
   './index.html',
